@@ -1,0 +1,22 @@
+/* index.css: global styles for the whole page, imported once in main.tsx.
+   Only page-wide basics live here; HelloWorld has its own CSS module. */
+
+:root {
+  color-scheme: light dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+  color: light-dark(#1f2328, #e6edf3);
+  background: light-dark(#f6f8fa, #0d1117);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<!--
+  index.html: the one HTML page of this single-page app.
+
+  [MEDIUM] The page arrives empty; React fills #root in the browser
+    (client-side rendering).
+    WHY: the browser parses this HTML and paints nothing useful yet. A
+    type="module" script is deferred by default, so main.tsx runs after
+    parsing, when #root already exists. In development Vite serves
+    /src/main.tsx as is (compiled on request); `npm run build` rewrites the tag
+    to a hashed bundle in dist/assets/. Text appears only after that JS has
+    downloaded and run: that's the cost of client-side rendering.
+    ANGULAR: the same as src/index.html with <app-root></app-root> in a
+    client-rendered Angular app. The difference: for Vite this file is the
+    real entry and you write the script tag yourself; the Angular CLI injects
+    its scripts into index.html for you.
+    MASTER: when first paint or SEO matters, render on the server (a framework
+    such as React Router or Next.js, like @angular/ssr for Angular).
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hello World</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

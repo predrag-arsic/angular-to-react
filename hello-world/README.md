@@ -1,0 +1,27 @@
+# Hello World (React for Angular developers)
+
+The smallest React + TypeScript app: one component, `HelloWorld`, rendered
+into the page. Every file has teaching comments that compare React to Angular.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # like `ng serve`: http://localhost:5173
+npm run typecheck  # Vite doesn't type-check; run this (or `npm run build`)
+npm run build      # like `ng build`: output in dist/
+```
+
+## Where the Angular pieces went
+
+| Angular                                   | Here                                       |
+| ----------------------------------------- | ------------------------------------------ |
+| `ng new` / `ng serve` / `ng build`        | `npm create vite` / `npm run dev` / `npm run build` |
+| `angular.json` (build, serve, styles)     | `vite.config.ts`, `package.json` scripts   |
+| `src/index.html` with `<app-root>`        | `index.html` with `<div id="root">`        |
+| `main.ts`: `bootstrapApplication(...)`    | `src/main.tsx`: `createRoot(...).render(...)` |
+| `src/styles.css`                          | `src/index.css`                            |
+| `hello-world.component.ts` + `.html` + `.css` | `src/HelloWorld.tsx` + `src/HelloWorld.module.css` |
+
+Read the files in this order: `index.html` → `src/main.tsx` →
+`src/HelloWorld.tsx` → `vite.config.ts`.
