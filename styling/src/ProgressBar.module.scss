@@ -1,0 +1,57 @@
+// ============================================================================
+// ProgressBar.module.scss: styles for ProgressBar only.
+//
+// [HIGH] A *.module.scss file is Sass first, CSS module second.
+//   WHY: Vite runs two steps on it. Sass compiles nesting, variables and
+//   mixins to plain CSS; then the CSS-modules step renames every class
+//   (`.fill` → `_fill_1k9z3_8`) and gives ProgressBar.tsx an object that maps
+//   `fill` to that generated name. The two steps don't know about each other:
+//   Sass doesn't scope anything, and CSS modules don't care where the CSS
+//   came from.
+//   ANGULAR: `styleUrl: './progress-bar.component.scss'` with emulated
+//   encapsulation. Angular scopes by adding `_ngcontent-xxx` attributes to
+//   the elements and to every selector; CSS modules scope by renaming class
+//   names only, so element selectors (`div { }`) here are NOT scoped.
+//   PITFALL: writing `div { height: 100% }` in this file → it styles every
+//   div on the page, because only class names get renamed. In Angular the
+//   same selector would have stayed inside the component.
+//   MASTER: in a CSS module, select by class. Treat element selectors as
+//   global.
+// ============================================================================
+@use 'tokens' as t;
+
+.track {
+  height: 0.75rem;
+  border-radius: t.$radius-pill;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+// [HIGH] `var(--progress)` is read here, but ProgressBar.tsx sets it on
+//   .track, the parent.
+//   WHY: custom properties inherit, so .fill sees its parent's value. When
+//   React writes a new `--progress`, the browser recomputes the transform
+//   and runs the transition; React doesn't render .fill differently at all.
+//   `calc(var(--progress) / 100)` turns 40 into 0.4 for scaleX, and
+//   transform-origin: left makes the bar grow from the left edge.
+//   ANGULAR: the same CSS; it's how you'd pass a value into a component's
+//   styles with [style.--progress] in Angular too.
+//   PITFALL: setting the value with a unit from React (`'--progress': '40%'`)
+//   → the bar looks empty at 40%: `calc(40% / 100)` is 0.4%, and scaleX()
+//   accepts percentages, so the fill is scaled to 0.004 of the track. No
+//   error is logged anywhere. A custom property is untyped text until a
+//   property uses it, so a wrong unit is never caught.
+//   MASTER: decide the unit contract of each custom property (here: a bare
+//   number from 0 to 100) and keep both sides to it.
+.fill {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(calc(var(--progress) / 100));
+  transition: transform 250ms ease-out;
+
+  // Nested @media: Sass moves it out to `@media (...) { .fill { ... } }`.
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

@@ -1,0 +1,45 @@
+// ============================================================================
+// StatusBadge.module.scss: one base class and one class per status.
+//
+// [MEDIUM] Variants as separate classes, each setting a custom property.
+//   WHY: .badge holds everything shared and reads `--badge-color`; each
+//   variant class only sets that one property. StatusBadge.tsx applies two
+//   classes ("badge todo"), both scoped by the CSS-modules step (see
+//   ProgressBar.module.scss), so `.done` here can't clash with a `.done`
+//   anywhere else in the app.
+//   ANGULAR: the same pattern you'd write for [class]="status()" in a
+//   component .scss file; with emulated encapsulation those names are scoped
+//   by attribute, here by renaming.
+//   PITFALL: writing the variants as `.badge-done` and using
+//   `styles['badge-done']` → works, but `styles.badgeDone` is undefined:
+//   Vite keeps the dashed name as is unless you set
+//   css.modules.localsConvention in vite.config.ts. Single camelCase names
+//   avoid the question.
+//   MASTER: a variant that changes one custom property is easier to add to
+//   than a variant that repeats a whole rule.
+// ============================================================================
+@use 'tokens' as t;
+
+.badge {
+  display: inline-block;
+  padding: calc(t.$space / 2) t.$space * 1.5;
+  border-radius: t.$radius-pill;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--badge-color);
+  // color-mix() makes a light tint of the same color for the background.
+  background: color-mix(in srgb, var(--badge-color) 15%, transparent);
+}
+
+.todo {
+  --badge-color: var(--text-muted);
+}
+
+.active {
+  --badge-color: var(--accent);
+}
+
+.done {
+  --badge-color: var(--success);
+}

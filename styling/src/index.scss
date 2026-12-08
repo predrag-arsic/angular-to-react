@@ -1,0 +1,100 @@
+// ============================================================================
+// index.scss: global styles, imported once in main.tsx. Page-wide basics and
+// the theme's CSS custom properties live here; components style themselves
+// with their own *.module.scss files.
+//
+// [HIGH] A plain .scss (or .css) import is global: every selector in it
+//   applies to the whole page.
+//   WHY: Vite compiles this file to CSS and injects it as is (a <style> tag in
+//   development, a linked .css file after `npm run build`). Only files named
+//   *.module.scss get their class names rewritten; this one keeps `button`
+//   and `:root` exactly as written.
+//   ANGULAR: the "styles" array in angular.json (src/styles.scss). Angular
+//   also has component styles with encapsulation: None, which leak globally
+//   the same way.
+//   PITFALL: adding `.title { color: red }` here → it styles every element
+//   with a plain `title` class, but not App's title, because App's class is
+//   really `_title_x8k2p_12`. Global and module classes never collide, which
+//   is the point, and also why a global "fix" seems to do nothing.
+//   MASTER: global CSS is for elements and tokens (resets, fonts, :root
+//   variables, base button look); anything with a class name belongs to a
+//   component's module.
+// ============================================================================
+@use 'tokens' as t;
+
+// [HIGH] CSS custom properties are the runtime half of the theme.
+//   WHY: unlike $variables, `--accent` exists in the browser. Custom
+//   properties inherit down the DOM tree like `color` does, so every element
+//   reads the value of its nearest ancestor that sets it. Changing one
+//   (here through `light-dark()` when the OS theme changes, or from React's
+//   style prop, see ProgressBar.tsx) restyles everything that uses it,
+//   without new CSS and without a React re-render of the children.
+//   ANGULAR: the same CSS feature. Angular Material 3 themes are built on
+//   `--mat-sys-*` custom properties for this reason.
+//   MASTER: theme with custom properties and React never has to know which
+//   theme is active; the cascade does the work.
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1f2328, #e6edf3);
+  --text-muted: light-dark(#59636e, #9198a1);
+  --page: light-dark(#f6f8fa, #0d1117);
+  --surface: light-dark(#ffffff, #161b22);
+  --surface-muted: light-dark(#e6eaef, #262c36);
+  --accent: light-dark(#087ea4, #58c4dc);
+  --success: light-dark(#1a7f37, #3fb950);
+
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--page);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+
+// PRACTICE [MEDIUM] Style states with pseudo-classes (:disabled,
+//   :focus-visible) instead of extra classes from React.
+//   WHY: the browser already knows when a button is disabled or focused by
+//   keyboard, and matches these selectors itself. React only sets the
+//   `disabled` property (App.tsx); no className logic, no state to keep in
+//   sync. :focus-visible shows the ring for keyboard focus and hides it after
+//   a mouse click.
+//   ANGULAR: the same CSS. The temptation is the same too:
+//   [class.is-disabled]="saving()" next to [disabled]="saving()" duplicates a
+//   fact the browser already has.
+//   PITFALL: `outline: none` with no replacement → keyboard users can no
+//   longer see where focus is (an accessibility failure, WCAG 2.4.7).
+//   MASTER: let CSS read state the DOM already exposes (:disabled, :checked,
+//   [aria-expanded='true']); add classes only for state it can't see.
+button {
+  font: inherit;
+  padding: t.$space calc(t.$space * 2);
+  border: 1px solid var(--surface-muted);
+  border-radius: t.$radius-pill;
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+
+  // `&` is the parent selector: this compiles to `button:hover:not(:disabled)`.
+  &:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    @include t.focus-ring;
+  }
+}

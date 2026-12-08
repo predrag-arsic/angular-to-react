@@ -1,0 +1,78 @@
+// ============================================================================
+// App.module.scss: layout of the card, plus its compact variant.
+//
+// [MEDIUM] Sass nesting with `&` writes compound and descendant selectors for
+//   you, and the CSS-modules step renames every class in them.
+//   WHY: `.card { &.compact { .title { … } } }` compiles to
+//   `.card.compact .title { … }`, then becomes
+//   `._card_a1._compact_a1 ._title_a1 { … }`. All three names are local to
+//   this file, so App.tsx must apply them from `styles`. The rule only
+//   matches when React has put both card and compact on <main>.
+//   ANGULAR: the same Sass nesting in a component .scss. To style the host
+//   from inside you'd write `:host(.compact)`; here there is no host element,
+//   so the component puts a class on its own root element instead.
+//   PITFALL: styling a child component from here, e.g.
+//   `.header span { … }` to restyle StatusBadge → it works today and breaks
+//   when StatusBadge changes its markup, the same coupling as Angular's
+//   ::ng-deep. (`:global(.x)` is the CSS-modules escape hatch for unscoped
+//   names; use it as rarely as ::ng-deep.) Give the child a prop instead.
+//   MASTER: a component styles its own elements; it changes a child's look
+//   only through the child's props.
+// ============================================================================
+@use 'tokens' as t;
+
+.card {
+  width: min(28rem, 100vw - 2rem);
+  box-sizing: border-box;
+  padding: t.$space * 5 t.$space * 6;
+  border-radius: t.$radius;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+  transition: padding 200ms ease-out;
+
+  // Uses the mixin from _tokens.scss: the rule only applies on narrow screens.
+  @include t.narrow {
+    padding: t.$space * 3;
+  }
+
+  &.compact {
+    padding: t.$space * 2 t.$space * 3;
+
+    .title {
+      font-size: 1.25rem;
+    }
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: t.$space * 2;
+  margin-bottom: t.$space * 2;
+}
+
+.title {
+  margin: 0;
+  font-size: 2rem;
+  color: var(--accent);
+}
+
+.value {
+  margin: t.$space 0 t.$space * 2;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  gap: t.$space;
+  margin-bottom: t.$space * 2;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: t.$space;
+  cursor: pointer;
+}

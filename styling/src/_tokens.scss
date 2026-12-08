@@ -1,0 +1,63 @@
+// ============================================================================
+// _tokens.scss: design tokens (Sass variables) and mixins shared by every
+// stylesheet in this app. It outputs no CSS on its own.
+//
+// [HIGH] Sass is a build-time language: these variables don't exist in the
+//   browser.
+//   WHY: when Vite meets a .scss import it hands the file to sass-embedded,
+//   which resolves `@use`, variables, mixins and nesting and returns plain
+//   CSS. Only that CSS reaches the browser. `$radius` is replaced by `1rem`
+//   wherever it's used, so neither the browser nor React can read or change
+//   it after the build.
+//   ANGULAR: identical. `styleUrl: './card.component.scss'` goes through the
+//   same Sass compiler inside the Angular CLI (@angular/build), and Angular's
+//   `inlineStyleLanguage: "scss"` does the same for inline `styles`. Sass is
+//   not part of either framework; both just call the compiler for you.
+//   PITFALL: trying to theme at runtime with Sass, e.g. a dark-mode toggle
+//   that "changes $accent" → impossible, because $accent was compiled into
+//   fixed colors. Anything that must change while the app runs (theme,
+//   a progress value from React state) must be a CSS custom property
+//   (`--accent`, `--progress`), see index.scss and ProgressBar.module.scss.
+//   MASTER: Sass variables for build-time constants (spacing scale,
+//   breakpoints, which can't be custom properties inside @media anyway), CSS
+//   custom properties for everything the browser must be able to change.
+//
+// [MEDIUM] Load this file with `@use 'tokens' as t`, never with `@import`.
+//   WHY: `@use` gives the file a namespace (`t.$radius`) and loads it once per
+//   compilation. A file whose name starts with `_` is a partial: Sass won't
+//   compile it on its own, it exists only to be used by other files.
+//   `@import` is deprecated in Dart Sass and will be removed: it dumps every
+//   name into one global scope.
+//   ANGULAR: the same rule; the Angular CLI uses the same Dart Sass, and its
+//   migrations rewrite @import to @use.
+//   PITFALL: putting a real rule here, such as `body { margin: 0 }` → that
+//   rule is copied into the CSS of every module that uses this file (App,
+//   ProgressBar, StatusBadge: three copies), because each CSS module is its
+//   own Sass compilation. Keep partials to variables, functions and mixins.
+//   MASTER: a token file that emits nothing can be used everywhere for free.
+// ============================================================================
+
+$space: 0.5rem;
+$radius: 1rem;
+$radius-pill: 999px;
+$breakpoint-narrow: 30rem;
+
+// [MEDIUM] A mixin is a reusable block of declarations, pasted in at build
+//   time where you `@include` it.
+//   WHY: Sass copies these declarations into each rule that includes it; the
+//   browser sees ordinary CSS. With @content the caller passes its own
+//   declarations in, which is how the media-query mixin below wraps them.
+//   ANGULAR: same Sass feature, same output. Angular Material's theming
+//   mixins (`@include mat.button-theme(...)`) are exactly this.
+//   MASTER: reach for a mixin for repeated groups of declarations; for a
+//   repeated value, a variable or a custom property is enough.
+@mixin focus-ring {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@mixin narrow {
+  @media (max-width: $breakpoint-narrow) {
+    @content;
+  }
+}
