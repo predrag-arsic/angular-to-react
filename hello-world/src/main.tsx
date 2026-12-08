@@ -28,8 +28,8 @@ import { HelloWorld } from './HelloWorld.tsx'
 //   WHY: Vite injects it as a <style> tag in development and emits a linked
 //   .css file in the production build.
 //   ANGULAR: the "styles" array in angular.json (src/styles.css).
-//   MASTER: keep it to resets and page-wide variables; component styles live
-//   next to their component.
+//   MASTER: keep it to Tailwind's import, resets and page-wide variables;
+//   component styles are Tailwind classes in each component's JSX.
 import './index.css'
 
 createRoot(document.getElementById('root')!).render(

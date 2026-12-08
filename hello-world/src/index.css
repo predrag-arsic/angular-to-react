@@ -1,22 +1,16 @@
 /* index.css: global styles for the whole page, imported once in main.tsx.
-   Only page-wide basics live here; HelloWorld has its own CSS module. */
 
-:root {
-  color-scheme: light dark;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  line-height: 1.5;
-  color: light-dark(#1f2328, #e6edf3);
-  background: light-dark(#f6f8fa, #0d1117);
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-}
+   [HIGH] `@import 'tailwindcss'` is all the setup Tailwind v4 needs.
+     WHY: @tailwindcss/vite (see vite.config.ts) scans your source files for
+     class names such as `rounded-2xl` and generates CSS for only the classes
+     it finds. This import pulls in Tailwind's reset (Preflight), its theme
+     (colors, spacing, fonts as CSS variables) and those generated utilities.
+     ANGULAR: the same line in src/styles.css; Angular's builder runs Tailwind
+     through PostCSS instead of a Vite plugin.
+     PITFALL: building a class name from pieces, e.g. `bg-${color}-500` →
+     the class never gets CSS, because the scanner looks for complete class
+     names in your files and never runs your code. Write full names
+     (`isDone ? 'bg-green-500' : 'bg-sky-500'`).
+     MASTER: Tailwind is a build step, not a runtime library: only class
+     names that literally appear in your source exist. */
+@import 'tailwindcss';

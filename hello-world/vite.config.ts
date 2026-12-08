@@ -19,10 +19,20 @@
  *   components. That's why .oxlintrc.json enables
  *   react/only-export-components.
  * ========================================================================== */
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  // [MEDIUM] tailwindcss() runs Tailwind inside Vite's CSS pipeline.
+  //   WHY: when Vite processes index.css, the plugin replaces
+  //   `@import 'tailwindcss'` with the CSS for every utility class it found in
+  //   your source files, and regenerates it when you save a file.
+  //   ANGULAR: Angular CLI projects add Tailwind through a .postcssrc.json
+  //   file; the builder picks it up automatically. Here the plugin is listed
+  //   explicitly.
+  //   MASTER: no tailwind.config.js in v4: theme changes go in CSS with
+  //   @theme.
+  plugins: [react(), tailwindcss()],
 })
