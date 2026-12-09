@@ -23,6 +23,7 @@ npm run build      # like `ng build`: output in dist/
 | `src/styles.css` with `@import 'tailwindcss'` | `src/index.css`, same line                          |
 | `hello-world.component.ts` + `.html` + `.css` | `src/HelloWorld.tsx` (styles are Tailwind classes)  |
 | `value = model<string>()`, `[(value)]="name"` | `src/NameField.tsx`: `value` + `onChange` props     |
+| container + presentational components         | `src/HelloWorld.tsx` (smart) + `src/Greeting.tsx`   |
 
 Read the files in this order: `index.html` → `src/main.tsx` →
-`src/HelloWorld.tsx` → `src/NameField.tsx` → `vite.config.ts`.
+`src/HelloWorld.tsx` → `src/Greeting.tsx` → `src/NameField.tsx` → `vite.config.ts`.
