@@ -1,6 +1,25 @@
 /* ============================================================================
- * HelloWorld.tsx: the page. It owns the `name` state, greets it, and binds it
- * both ways to the NameField input.
+ * HelloWorld.tsx: the page, and the "smart" component. It owns the `name`
+ * state and composes two "dumb" children: Greeting shows the name,
+ * NameField edits it.
+ *
+ * [CRITICAL] Smart/dumb (container/presentational) split through
+ *   composition: one parent holds the state, its children only show props
+ *   and report events.
+ *   WHY: state lives in one place, so there is one source of truth. Data goes
+ *   down as props (greeted → Greeting, name → NameField), changes come up
+ *   through a callback (NameField's onChange → setName). Greeting and
+ *   NameField don't know each other or where the name comes from, so either
+ *   can be reused, and the logic here can change without touching them.
+ *   ANGULAR: the container/presentational pattern you know: a container
+ *   holding signals (often fed by a service) and presentational components
+ *   with only input()/output()/model(). React drops the service and the
+ *   injector: the container is simply the component that calls useState.
+ *   PITFALL: giving a child its own copy of the state "so it manages itself"
+ *   → copies drift apart (see the PITFALL in Greeting.tsx). When two
+ *   components need a value, keep it in their closest common parent, here.
+ *   MASTER: ask "who owns this value?" for every piece of state: the lowest
+ *   component that every reader sits under. Everyone else gets props.
  *
  * [CRITICAL] A React component is a plain function: it takes props and returns
  *   a description of the UI. There is no class and no instance.
@@ -66,6 +85,7 @@
  * ========================================================================== */
 
 import { useState } from 'react'
+import { Greeting } from './Greeting.tsx'
 import { NameField } from './NameField.tsx'
 
 // [HIGH] Props are the component's inputs: one object, typed by an interface
@@ -138,22 +158,15 @@ export function HelloWorld({ initialName }: HelloWorldProps) {
         <p className="mb-3 inline-block rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold tracking-wide text-sky-700 uppercase dark:bg-sky-900/50 dark:text-sky-300">
           React + Tailwind
         </p>
-        {/* [HIGH] {name} inserts the value as a text node; it is never parsed
-              as HTML.
-              WHY: React writes strings and numbers in children as text (like
-              textContent), so a name of `<img src=x onerror=alert(1)>` appears
-              as literal characters. Rendering is XSS-safe by default.
-              ANGULAR: same safety as {{ name }}. The difference is the escape
-              hatch: Angular's [innerHTML] runs DomSanitizer, React's
-              dangerouslySetInnerHTML hands the string to innerHTML untouched.
-              PITFALL: `<h1 dangerouslySetInnerHTML={{ __html: name }} />` to
-              allow bold text → any markup in name is injected as is, including
-              event-handler attributes that run script (XSS).
-              MASTER: if you truly must render HTML, sanitize it first
-              (DOMPurify), and keep that code in one reviewed place. */}
-        <h1 className="bg-linear-to-r from-sky-600 to-indigo-600 bg-clip-text text-5xl font-extrabold tracking-tight text-transparent dark:from-sky-400 dark:to-indigo-400">
-          Hello, {greeted}!
-        </h1>
+        {/* [HIGH] The smart parent hands the dumb child ready-to-show data:
+              Greeting gets `greeted`, already trimmed and with its fallback.
+              WHY: the rule ("empty name → stranger") stays next to the state
+              it reads, and Greeting stays a one-line pure function.
+              ANGULAR: <app-greeting [name]="greeted()" />, with greeted a
+              computed() in the container.
+              MASTER: logic up in the smart component, markup down in the
+              dumb ones. */}
+        <Greeting name={greeted} />
 
         {/* [CRITICAL] The binding, both directions: value={name} sends state
               down to the input, onChange={setName} sends typing back up.
@@ -197,7 +210,7 @@ export function HelloWorld({ initialName }: HelloWorldProps) {
           className="mt-8 rounded-xl bg-slate-50 p-4 text-left text-sm text-slate-600 ring-1 ring-slate-900/5 dark:bg-slate-800/60 dark:text-slate-300 dark:ring-white/10"
         >
           <p className="font-semibold text-slate-800 dark:text-slate-100">
-            State in HelloWorld:{' '}
+            State in HelloWorld (smart):{' '}
             <code className="font-mono text-sky-700 dark:text-sky-300">
               name = {JSON.stringify(name)}
             </code>
@@ -209,8 +222,7 @@ export function HelloWorld({ initialName }: HelloWorldProps) {
             </li>
             <li>React calls HelloWorld again with the new name.</li>
             <li>
-              <code>value={'{name}'}</code> writes it back into the input and
-              the heading (state → view).
+              It passes the name down to Greeting and NameField (state → view).
             </li>
           </ol>
         </aside>
