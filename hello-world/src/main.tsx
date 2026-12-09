@@ -48,13 +48,13 @@ createRoot(document.getElementById('root')!).render(
   //   MASTER: double calls in development are a feature. Fix the code, keep
   //   the mode.
   <StrictMode>
-    {/* [HIGH] <HelloWorld name="world" /> renders the component, and the
+    {/* [HIGH] <HelloWorld initialName="world" /> renders the component, and the
           capital H is what makes it a component.
-          WHY: JSX compiles <HelloWorld /> to jsx(HelloWorld, { name: 'world' }),
+          WHY: JSX compiles <HelloWorld /> to jsx(HelloWorld, { initialName: 'world' }),
           a reference to the imported function, which React then calls. A
           lowercase tag like <main> compiles to the string 'main', a DOM
           element. So the import above is the entire dependency declaration.
-          ANGULAR: <app-hello-world name="world" /> plus
+          ANGULAR: <app-hello-world initialName="world" /> plus
           imports: [HelloWorldComponent], because a template names a component
           by its selector string and the compiler has to resolve it. Angular's
           lowercase kebab-case selectors are exactly what breaks here.
@@ -64,6 +64,6 @@ createRoot(document.getElementById('root')!).render(
           ("The tag <helloWorld> is unrecognized in this browser").
           MASTER: in JSX, case is meaning: Uppercase = component,
           lowercase = HTML tag. */}
-    <HelloWorld name="world" />
+    <HelloWorld initialName="world" />
   </StrictMode>,
 )
