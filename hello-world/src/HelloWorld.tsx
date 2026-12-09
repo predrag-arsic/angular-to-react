@@ -1,5 +1,6 @@
 /* ============================================================================
- * HelloWorld.tsx: the app's only component. It greets whoever `name` says.
+ * HelloWorld.tsx: the page. It owns the `name` state, greets it, and binds it
+ * both ways to the NameField input.
  *
  * [CRITICAL] A React component is a plain function: it takes props and returns
  *   a description of the UI. There is no class and no instance.
@@ -7,8 +8,8 @@
  *   React elements (plain objects). It compares them with the previous result
  *   (reconciliation), then in the commit phase touches only the DOM nodes that
  *   differ. React calls the function again whenever the UI may need to change:
- *   its state or context changed, or its parent re-rendered. This component
- *   has no state, so after the first render nothing calls it again.
+ *   its state or context changed, or its parent re-rendered. Here every
+ *   keystroke in NameField calls setName, so React calls HelloWorld again.
  *   ANGULAR: @Component({ selector, templateUrl, styleUrl }) export class
  *   HelloWorldComponent. Angular creates one instance, keeps it alive, and
  *   change detection re-checks its template bindings. React keeps nothing of
@@ -64,27 +65,62 @@
  *   class names once and they work in any framework.
  * ========================================================================== */
 
+import { useState } from 'react'
+import { NameField } from './NameField.tsx'
+
 // [HIGH] Props are the component's inputs: one object, typed by an interface
 //   and destructured in the parameter list.
-//   WHY: `<HelloWorld name="world" />` makes React call
-//   HelloWorld({ name: 'world' }). Props are read-only (React freezes the
-//   object in development). A parent changes them only by rendering again
+//   WHY: `<HelloWorld initialName="world" />` makes React call
+//   HelloWorld({ initialName: 'world' }). Props are read-only (React freezes
+//   the object in development). A parent changes them only by rendering again
 //   with new values, so data flows one way: down the tree.
-//   ANGULAR: name = input.required<string>() (older: @Input({ required: true })
-//   name!: string). An Angular input is a signal on a living instance that the
-//   parent writes into; a React prop is a function argument, and a new value
-//   arrives only because React calls the function again.
-//   PITFALL: `<HelloWorld />` without name → `npm run typecheck` fails, but
-//   the dev server keeps running and the page shows "Hello, !", because Vite
+//   ANGULAR: initialName = input.required<string>() (older:
+//   @Input({ required: true }) initialName!: string). An Angular input is a
+//   signal on a living instance that the parent writes into; a React prop is
+//   a function argument, and a new value arrives only because React calls
+//   the function again.
+//   PITFALL: `<HelloWorld />` without initialName → `npm run typecheck`
+//   fails, but the dev server keeps running and the page crashes with
+//   "Cannot read properties of undefined (reading 'trim')", because Vite
 //   strips types without checking them (see vite.config.ts). Angular's
 //   compiler stops `ng serve` on a missing required input; here only tsc does.
 //   MASTER: the props interface is the component's public API, the same role
 //   your input() and output() declarations play.
 interface HelloWorldProps {
-  name: string
+  initialName: string
 }
 
-export function HelloWorld({ name }: HelloWorldProps) {
+export function HelloWorld({ initialName }: HelloWorldProps) {
+  // [CRITICAL] useState gives the component memory that survives re-renders:
+  //   [current value, setter]. This is the single source of truth for name.
+  //   WHY: React stores the value on this component's fiber, not in the
+  //   function. setName(next) doesn't change `name` in place: it queues an
+  //   update and schedules a render, in which useState returns the new value.
+  //   The argument is read only on the first render, so it's named initialName.
+  //   ANGULAR: name = signal(this.initialName()) (or linkedSignal, which
+  //   also resets when the input changes). name.set() changes the value at
+  //   once and notifies readers; setName only takes effect in the next render.
+  //   PITFALL: the parent later renders <HelloWorld initialName="Ana" /> →
+  //   nothing changes on screen, because useState ignores its argument after
+  //   the first render. Put a `key={initialName}` on <HelloWorld> to start
+  //   over with fresh state, or let the parent own the state.
+  //   MASTER: a setter is a request for a new render, not an assignment.
+  const [name, setName] = useState(initialName)
+
+  // PRACTICE [HIGH] Compute values from state during render; don't store them
+  //   in a second useState.
+  //   WHY: this line runs on every render, so `greeted` can never be out of
+  //   date. A second state would need syncing (usually with useEffect), which
+  //   costs an extra render and can show stale text for one frame.
+  //   ANGULAR: greeted = computed(() => this.name().trim() || 'stranger').
+  //   React needs no computed(): re-running the function re-derives
+  //   everything.
+  //   PITFALL: `const [greeted, setGreeted] = useState(...)` updated in a
+  //   useEffect → an extra render per keystroke, and a lint warning from
+  //   react(set-state-in-effect).
+  //   MASTER: state holds the minimum; everything else is derived.
+  const greeted = name.trim() || 'stranger'
+
   return (
     // [HIGH] className, not class: JSX props use DOM property names.
     //   WHY: JSX compiles to a JS object, and `class` and `for` are reserved
@@ -116,15 +152,68 @@ export function HelloWorld({ name }: HelloWorldProps) {
               MASTER: if you truly must render HTML, sanitize it first
               (DOMPurify), and keep that code in one reviewed place. */}
         <h1 className="bg-linear-to-r from-sky-600 to-indigo-600 bg-clip-text text-5xl font-extrabold tracking-tight text-transparent dark:from-sky-400 dark:to-indigo-400">
-          Hello, {name}!
+          Hello, {greeted}!
         </h1>
-        <p className="mt-4 text-slate-600 dark:text-slate-300">
-          Edit{' '}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800 dark:bg-slate-800 dark:text-slate-100">
-            src/HelloWorld.tsx
-          </code>{' '}
-          and save: the page updates without a reload.
-        </p>
+
+        {/* [CRITICAL] The binding, both directions: value={name} sends state
+              down to the input, onChange={setName} sends typing back up.
+              WHY: one keystroke runs this loop: the input fires onChange →
+              NameField calls setName('Ana') → React re-renders HelloWorld →
+              name is 'Ana' → it passes value="Ana" down → React writes it
+              into the input. Passing the setter itself works because it
+              already has the (value: string) => void shape NameField asks
+              for, and React keeps the same setter function on every render.
+              ANGULAR: <app-name-field [(value)]="name" /> with a model()
+              input, or [(ngModel)]="name" on a plain input. In React both
+              halves are spelled out: the [value] half and the (valueChange)
+              half.
+              PITFALL: `value={initialName}` instead of `value={name}` →
+              typing does nothing: onChange updates state, but the input
+              always receives the prop, which never changes.
+              MASTER: when a value "won't update", trace this loop: which
+              state, which setter, which prop carries it back down. */}
+        <NameField label="Your name" value={name} onChange={setName} />
+
+        {/* [HIGH] Reset proves the state → view direction: the click only
+              changes state, and the input follows on the next render.
+              WHY: React stores the arrow function and calls it on click. It
+              sets state; nothing touches the input element directly.
+              ANGULAR: (click)="name.set(initialName())". With ngModel the
+              input updates the same way, from the model.
+              PITFALL: `onClick={setName(initialName)}` (no arrow) → the call
+              runs during render, sets state during render, and React stops
+              with "Too many re-renders".
+              MASTER: you change the data; React changes the DOM. */}
+        <button
+          type="button"
+          onClick={() => setName(initialName)}
+          className="mt-3 w-full rounded-lg bg-sky-600 px-4 py-2 font-semibold text-white shadow-sm hover:bg-sky-700 focus-visible:ring-2 focus-visible:ring-sky-500/50 focus-visible:outline-none"
+        >
+          Reset to “{initialName}”
+        </button>
+
+        <aside
+          aria-label="How the binding works"
+          className="mt-8 rounded-xl bg-slate-50 p-4 text-left text-sm text-slate-600 ring-1 ring-slate-900/5 dark:bg-slate-800/60 dark:text-slate-300 dark:ring-white/10"
+        >
+          <p className="font-semibold text-slate-800 dark:text-slate-100">
+            State in HelloWorld:{' '}
+            <code className="font-mono text-sky-700 dark:text-sky-300">
+              name = {JSON.stringify(name)}
+            </code>
+          </p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            <li>
+              You type: NameField’s <code>onChange</code> calls{' '}
+              <code>setName</code> (view → state).
+            </li>
+            <li>React calls HelloWorld again with the new name.</li>
+            <li>
+              <code>value={'{name}'}</code> writes it back into the input and
+              the heading (state → view).
+            </li>
+          </ol>
+        </aside>
       </section>
     </main>
   )
